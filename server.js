@@ -11,16 +11,32 @@ const SERVER_INFO = { name: "obs_mcp_server", version: "0.1.0" };
 
 const client = new ObsClient();
 
+// Every tool declares all four MCP behaviour hints explicitly. `openWorldHint` is
+// false throughout: the only thing this server talks to is a local OBS instance.
 const TOOLS = [
   {
     name: "obs_status",
     description: "Report OBS version, current scene and recording state.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: {
+      title: "OBS status",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
   },
   {
     name: "obs_list_scenes",
     description: "List all scenes in OBS, in display order.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: {
+      title: "List OBS scenes",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
   },
   {
     name: "obs_set_scene",
@@ -30,6 +46,13 @@ const TOOLS = [
       properties: { scene: { type: "string", description: "Scene name" } },
       required: ["scene"],
       additionalProperties: false,
+    },
+    annotations: {
+      title: "Switch program scene",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
     },
   },
   {
@@ -43,6 +66,14 @@ const TOOLS = [
       required: ["action"],
       additionalProperties: false,
     },
+    // `toggle` flips whatever the current state is, so repeated calls differ.
+    annotations: {
+      title: "Control recording",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
   },
   {
     name: "obs_sources",
@@ -51,6 +82,13 @@ const TOOLS = [
       type: "object",
       properties: { scene: { type: "string" } },
       additionalProperties: false,
+    },
+    annotations: {
+      title: "List scene sources",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
     },
   },
   {
@@ -65,6 +103,13 @@ const TOOLS = [
       },
       required: ["source", "visible"],
       additionalProperties: false,
+    },
+    annotations: {
+      title: "Show or hide a source",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
     },
   },
 ];

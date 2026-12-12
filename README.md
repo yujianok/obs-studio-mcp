@@ -100,6 +100,31 @@ same secret does not have to be configured twice. Set the variable to override i
 | `obs_sources` | `scene` (optional) | `GetSceneItemList` |
 | `obs_set_source` | `scene` (optional), `source`, `visible` | `GetSceneItemId`, `SetSceneItemEnabled` |
 
+### Tool annotations
+
+Every tool declares all four MCP behaviour hints, so hosts can warn before invoking:
+
+| Tool | `readOnlyHint` | `destructiveHint` | `idempotentHint` | `openWorldHint` |
+|---|---|---|---|---|
+| `obs_status` | `true` | `false` | `true` | `false` |
+| `obs_list_scenes` | `true` | `false` | `true` | `false` |
+| `obs_set_scene` | `false` | `false` | `true` | `false` |
+| `obs_record` | `false` | `false` | `false` | `false` |
+| `obs_sources` | `true` | `false` | `true` | `false` |
+| `obs_set_source` | `false` | `false` | `true` | `false` |
+
+`obs_record` is not idempotent because `action: "toggle"` flips the current state.
+`openWorldHint` is `false` everywhere: the only peer is a local OBS instance.
+
+## Tests
+
+Zero-dependency, built-in test runner. No OBS instance needed — the suite spawns
+the server and speaks JSON-RPC over stdio.
+
+```bash
+npm test
+```
+
 ## Behavior notes
 
 - The connection is established lazily on the first call and reused afterwards.
@@ -115,4 +140,4 @@ same secret does not have to be configured twice. Set the variable to override i
 
 ## License
 
-MIT
+MIT — see [LICENSE](./LICENSE).
