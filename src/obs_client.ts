@@ -64,8 +64,11 @@ interface PendingRequest {
 
 // OBS stores its WebSocket password in plain text here; reading it locally avoids
 // having to duplicate the secret into environment variables.
-function readObsPassword(): string {
-  const appData = process.env.APPDATA;
+function nonEmpty(value: string | undefined): string | undefined {
+  return value === undefined || value.length === 0 ? undefined : value;
+}
+
+function readObsPassword(): string {  const appData = process.env.APPDATA;
   if (!appData) {
     return "";
   }
@@ -92,8 +95,11 @@ export class ObsClient {
   private listeners = new Set<(event: ObsEvent) => void>();
 
   constructor(options: ObsClientOptions = {}) {
-    this.url = options.url ?? process.env.OBS_WS_URL ?? DEFAULT_URL;
-    this.password = options.password ?? process.env.OBS_WS_PASSWORD ?? readObsPassword();
+    // A host that substitutes an unset placeholder (OpenCode writes
+    // `{env:OBS_WS_PASSWORD}`) leaves the variable defined but empty. An empty
+    // value is treated as absent so the local OBS config still applies.
+    this.url = options.url ?? nonEmpty(process.env.OBS_WS_URL) ?? DEFAULT_URL;
+    this.password = options.password ?? nonEmpty(process.env.OBS_WS_PASSWORD) ?? readObsPassword();
     this.timeout = options.timeout ?? DEFAULT_TIMEOUT;
     this.eventSubscriptions = options.eventSubscriptions ?? 0;
   }
