@@ -34,6 +34,11 @@ async function removeSceneItemsOf(client: ObsClient, source: string): Promise<vo
   }
 }
 
+async function hasInput(client: ObsClient, source: string): Promise<boolean> {
+  const data = await client.request<{ inputs?: Array<{ inputName: string }> }>("GetInputList");
+  return (data.inputs ?? []).some((entry) => entry.inputName === source);
+}
+
 export const obsSource = defineTool<SourceArgs>(
   {
     name: "obs_source",
@@ -104,16 +109,34 @@ export const obsSource = defineTool<SourceArgs>(
     }
 
     if (action === "remove") {
-      await client.request("RemoveInput", { inputName: source });
+      // A typo would otherwise look identical to "it was already on its way out",
+      // so fail before RemoveInput has had a chance to.
+      if (!(await hasInput(client, source))) {
+        throw new ObsError(`No source named ${source}`);
+      }
+
+      let removeError: unknown = null;
+      try {
+        await client.request("RemoveInput", { inputName: source });
+      } catch (error) {
+        removeError = error;
+      }
+
+      if (removeError) {
+        // OBS sometimes rejects RemoveInput for a source that is already being
+        // destroyed (removing its scene took it along). If it is really gone,
+        // the caller got what they asked for.
+        const gone = await waitUntil(async () => !(await hasInput(client, source)));
+        if (gone) {
+          return { source, removed: true };
+        }
+        throw removeError;
+      }
+
       // The source is marked removed but stays listed while a scene item still
       // points at it, so those items have to go too before it disappears.
       await removeSceneItemsOf(client, source);
-      const removed = await waitUntil(async () => {
-        const data = await client.request<{ inputs?: Array<{ inputName: string }> }>(
-          "GetInputList",
-        );
-        return !(data.inputs ?? []).some((entry) => entry.inputName === source);
-      });
+      const removed = await waitUntil(async () => !(await hasInput(client, source)));
       return { source, removed };
     }
 

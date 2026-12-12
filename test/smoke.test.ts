@@ -27,6 +27,7 @@ const EXPECTED_TOOLS: Record<string, ToolExpectation> = {
   obs_source: { readOnlyHint: false, idempotentHint: false },
   obs_input_kinds: { readOnlyHint: true },
   obs_stats: { readOnlyHint: true },
+  obs_output: { readOnlyHint: false },
   obs_audio: { readOnlyHint: false },
   obs_capture: { readOnlyHint: false },
   obs_screenshot: { readOnlyHint: false },

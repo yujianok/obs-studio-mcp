@@ -7,6 +7,7 @@ import { obsAudio } from "./audio.ts";
 import { obsCapture } from "./capture.ts";
 import { obsInputKinds } from "./input_kinds.ts";
 import { obsListScenes } from "./list_scenes.ts";
+import { obsOutput } from "./output.ts";
 import { obsRecord } from "./record.ts";
 import { obsScene } from "./scene.ts";
 import { obsSceneItem } from "./scene_item.ts";
@@ -30,6 +31,7 @@ export const TOOLS: Tool[] = [
   obsSource,
   obsInputKinds,
   obsStats,
+  obsOutput,
   obsAudio,
   obsCapture,
   obsScreenshot,

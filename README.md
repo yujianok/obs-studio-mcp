@@ -119,6 +119,7 @@ src/
    ├─ source.ts       # obs_source
    ├─ input_kinds.ts  # obs_input_kinds
    ├─ stats.ts        # obs_stats
+   ├─ output.ts       # obs_output
    ├─ audio.ts        # obs_audio
    ├─ capture.ts      # obs_capture
    └─ screenshot.ts   # obs_screenshot
@@ -147,9 +148,10 @@ To add one: write `src/tools/<name>.ts`, add it to `TOOLS` in
 | `obs_source` | `action`: `create` / `remove` / `rename`; `source`, `newName`, `kind`, `settings`, `scene` | `CreateInput`, `RemoveInput`, `SetInputName`, `GetInputSettings`, `GetInputList`, `GetSceneList`, `GetSceneItemList` |
 | `obs_input_kinds` | — | `GetInputKindList` |
 | `obs_stats` | — | `GetStats`, `GetVideoSettings`, `GetRecordStatus` |
+| `obs_output` | `action`: `get` / `set`; `video` (`baseWidth`, `baseHeight`, `outputWidth`, `outputHeight`, `fps`), `outputName`, `outputSettings` | `GetVideoSettings`, `SetVideoSettings`, `GetOutputList`, `GetOutputSettings`, `SetOutputSettings` |
 | `obs_audio` | `action`: `list` / `mute` / `unmute` / `volume`; `source`, `volumeDb` | `GetInputList`, `GetInputVolume`, `GetInputMute`, `SetInputMute`, `SetInputVolume` |
-| `obs_capture` | `action`: `get` / `set` / `transform`; `source`, `scene`, `settings`, `transform` | `GetInputSettings`, `SetInputSettings`, `GetSceneItemId`, `GetSceneItemTransform`, `SetSceneItemTransform` |
-| `obs_screenshot` | `source`, `path`, `format`, `width`, `height`, `quality` | `SaveSourceScreenshot` |
+| `obs_capture` | `action`: `get` / `set` / `options` / `transform`; `source`, `scene`, `settings`, `transform`, `property` | `GetInputSettings`, `SetInputSettings`, `GetInputDefaultSettings`, `GetInputPropertiesListPropertyItems`, `GetSceneItemId`, `GetSceneItemTransform`, `SetSceneItemTransform` |
+| `obs_screenshot` | `source` (optional), `scene` (optional), `path`, `format`, `width`, `height`, `quality` | `SaveSourceScreenshot`, `GetSourceActive`, `GetCurrentProgramScene` |
 
 `obs_record stop` returns `path`, the file OBS just closed. Every recording action
 also returns `settled`, which is `false` when OBS accepted the command but the
@@ -172,14 +174,16 @@ Every tool declares all four MCP behaviour hints, so hosts can warn before invok
 | `obs_source` | `false` | `true` | `false` | `false` |
 | `obs_input_kinds` | `true` | `false` | `true` | `false` |
 | `obs_stats` | `true` | `false` | `true` | `false` |
+| `obs_output` | `false` | `false` | `true` | `false` |
 | `obs_audio` | `false` | `false` | `true` | `false` |
 | `obs_capture` | `false` | `false` | `true` | `false` |
 | `obs_screenshot` | `false` | `false` | `true` | `false` |
 
 `obs_record` is not idempotent because `action: "toggle"` flips the current state.
 `openWorldHint` is `false` everywhere: the only peer is a local OBS instance.
-`obs_audio`, `obs_capture` and `obs_screenshot` are not read-only because they can
-change OBS or write to disk, but repeating the same call lands on the same state.
+`obs_audio`, `obs_capture`, `obs_output` and `obs_screenshot` are not read-only
+because they can change OBS or write to disk, but repeating the same call lands on
+the same state.
 `obs_scene`, `obs_source` and `obs_scene_item` are destructive because their
 `remove` actions drop things, and not idempotent because creating an existing name
 or renaming to the same name is an OBS error.
@@ -208,14 +212,28 @@ npm run typecheck # tsc --noEmit, the only thing the dev dependencies are for
 - `obs_capture action: "transform"` reads the current transform, merges the keys you
   passed and writes the whole struct back: OBS replaces the object, so a partial
   write would reset position and scale.
+- `obs_capture action: "options"` returns `defaultInputSettings` plus the pickable
+  lists for the kind (`window` and `method` for window capture, `monitor`, device
+  ids…). The defaults name the keys OBS really honours — window capture uses
+  `cursor`, not `capture_cursor` — and `set` returns `changed`, the keys whose value
+  actually moved, so a silently ignored key shows up as an empty list.
+- `obs_output set` merges `video` onto the current resolution/fps, and merges
+  `outputSettings` onto the recording output's current map. In advanced output mode
+  OBS exposes only the muxer path (`path`, `muxer_settings`); encoder and bitrate
+  live on the encoder, which obs-websocket does not surface.
 - `obs_screenshot` drops the base64 copy OBS returns and reports only the file size.
+  Give `source`, `scene`, or nothing (program scene); it also reports `active`, and a
+  source with no live frame still writes a file — just a black one.
 - `obs_source create` requires `scene`: OBS 33 rejects `CreateInput` without one,
   because a source only exists as a scene item. `obs_input_kinds` lists the `kind`
   values it accepts.
 - `obs_scene remove` and `obs_source remove` poll for up to two seconds and answer
   `removed: false` if OBS still lists the name. OBS 33 marks a source removed but
   keeps the scene items that point at it, so `obs_source remove` deletes those
-  items too; the name only leaves `GetInputList` once they are gone.
+  items too; the name only leaves `GetInputList` once they are gone. An unknown
+  name fails before `RemoveInput`, and a `RemoveInput` rejection is treated as
+  success when the source has already vanished on its own (removing its scene can
+  do that).
 - `obs_scene_item move` uses the order `obs_sources` returns, where index `0` is the
   first entry. When one source appears several times in a scene, pass `sceneItemId`
   as well: a name lookup resolves to the first matching item.
