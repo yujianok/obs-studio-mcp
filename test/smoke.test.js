@@ -9,7 +9,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 
-const SERVER_PATH = path.join(__dirname, "..", "server.js");
+const SERVER_PATH = path.join(__dirname, "..", "src", "server.js");
 const RESPONSE_TIMEOUT = 5000;
 
 const EXPECTED_TOOLS = {

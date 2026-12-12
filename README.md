@@ -23,7 +23,7 @@ Zero npm dependencies: uses Node's built-in `WebSocket` client and `node:crypto`
 Before wiring it into an MCP client, verify the connection works:
 
 ```bash
-node obs_client.js GetVersion
+node src/obs_client.js GetVersion
 ```
 
 Expected output is the JSON payload from OBS:
@@ -52,7 +52,7 @@ Remote-free local server over stdio. Example for OpenCode (`opencode.json`):
     "servers": {
       "obs": {
         "type": "local",
-        "command": ["node", "path/to/obs_mcp_server/server.js"],
+        "command": ["node", "path/to/obs_mcp_server/src/server.js"],
         "environment": {
           "OBS_WS_URL": "ws://127.0.0.1:4455",
           "OBS_WS_PASSWORD": "{env:OBS_WS_PASSWORD}"
@@ -70,7 +70,7 @@ Example for Claude Desktop (`claude_desktop_config.json`):
   "mcpServers": {
     "obs": {
       "command": "node",
-      "args": ["path/to/obs_mcp_server/server.js"],
+      "args": ["path/to/obs_mcp_server/src/server.js"],
       "env": {
         "OBS_WS_URL": "ws://127.0.0.1:4455",
         "OBS_WS_PASSWORD": "your-password"
