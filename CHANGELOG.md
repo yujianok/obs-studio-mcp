@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 — 2026-12-12
+
+### Fixed
+
+- Publish compiled JavaScript instead of the TypeScript sources. Node refuses to
+  strip types for files under `node_modules`, so `0.2.0` could be installed but
+  never started. `npm publish` now builds to `dist/` first.
+- The server reports its name as `obs-studio-mcp`, matching the package and the
+  repository.
+
 ## 0.2.0 — 2026-12-12
 
 First tagged release. The server covers scenes, sources, capture setup, audio,

@@ -140,7 +140,7 @@ test("initialize reports protocol version and server info", async () => {
 
     assert.equal(response.jsonrpc, "2.0");
     assert.equal(response.result.protocolVersion, "2024-11-05");
-    assert.equal(response.result.serverInfo.name, "obs_mcp_server");
+    assert.equal(response.result.serverInfo.name, "obs-studio-mcp");
     assert.ok(response.result.capabilities.tools, "tools capability must be advertised");
   });
 });

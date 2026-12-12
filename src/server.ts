@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // Minimal MCP server (stdio transport) for OBS Studio.
 // Each JSON-RPC message is one line of stdout/stdin; no Content-Length framing.
 
@@ -8,7 +9,7 @@ import { TOOLS } from "./tools/index.ts";
 import type { ToolHandler } from "./tool.ts";
 
 const PROTOCOL_VERSION = "2024-11-05";
-const SERVER_INFO = { name: "obs_mcp_server", version: "0.2.0" };
+const SERVER_INFO = { name: "obs-studio-mcp", version: "0.2.1" };
 
 // Only output state changes are needed: they are what tells a record/pause call
 // that OBS actually flipped, instead of just having accepted the command.

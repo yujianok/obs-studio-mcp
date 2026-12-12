@@ -1,19 +1,48 @@
 {
-  "name": "obs-mcp-server",
-  "version": "0.2.0",
-  "private": true,
-  "type": "module",
+  "name": "obs-studio-mcp",
+  "version": "0.2.1",
   "description": "Minimal zero-dependency MCP server for OBS Studio over obs-websocket v5",
   "license": "MIT",
-  "main": "src/server.ts",
+  "type": "module",
+  "bin": {
+    "obs-studio-mcp": "dist/server.js"
+  },
+  "main": "dist/server.js",
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "start": "node src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "npm run build && npm test",
     "check": "node src/obs_client.ts GetVersion",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts"
   },
   "engines": {
     "node": ">=24"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "obs",
+    "obs-studio",
+    "obs-websocket",
+    "recording",
+    "screen-capture"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yujianok/obs-studio-mcp.git"
+  },
+  "homepage": "https://github.com/yujianok/obs-studio-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/yujianok/obs-studio-mcp/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

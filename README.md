@@ -1,18 +1,35 @@
-# obs_mcp_server
+# obs-studio-mcp
 
-[![M8ven Score](https://m8ven.ai/badge/mcp/yujianok/obs_mcp_server)](https://m8ven.ai/mcp/yujianok/obs_mcp_server?s=readme)
+[![M8ven Score](https://m8ven.ai/badge/mcp/yujianok/obs-studio-mcp)](https://m8ven.ai/mcp/yujianok/obs-studio-mcp?s=readme)
 
 A minimal [MCP](https://modelcontextprotocol.io) server for OBS Studio, built on `obs-websocket` v5.
 
-Written in TypeScript and run directly by Node's type stripping — there is no build
-step and no runtime dependency: the client uses the built-in `WebSocket` and
-`node:crypto`. `typescript` and `@types/node` are dev-only, used by `npm run typecheck`.
+Written in TypeScript and published as plain JavaScript — there is no build step
+at install and no runtime dependency: the client uses the built-in `WebSocket` and
+`node:crypto`. `typescript` and `@types/node` are dev-only, used by `npm run build`
+and `npm run typecheck`.
 
 ## Requirements
 
-- Node.js 24 or newer (tested on 24.20; needs type stripping and the global `WebSocket`)
+- Node.js 24 or newer (tested on 24.20)
 - OBS Studio 28+ with the built-in WebSocket server enabled (tested on 33.0.3,
   obs-websocket 5.7.6)
+
+## Install
+
+```bash
+npx -y obs-studio-mcp
+```
+
+Or install it globally and run the command directly:
+
+```bash
+npm install -g obs-studio-mcp
+obs-studio-mcp
+```
+
+The package ships JavaScript compiled from the TypeScript sources at publish
+time, so installing it needs no build step. Node 24+ is required at runtime.
 
 ## OBS setup
 
@@ -55,7 +72,7 @@ Remote-free local server over stdio. Example for OpenCode (`opencode.json`):
     "servers": {
       "obs": {
         "type": "local",
-        "command": ["node", "path/to/obs_mcp_server/src/server.ts"],
+        "command": ["npx", "-y", "obs-studio-mcp"],
         "environment": {
           "OBS_WS_URL": "ws://127.0.0.1:4455",
           "OBS_WS_PASSWORD": "{env:OBS_WS_PASSWORD}"
@@ -72,8 +89,8 @@ Example for Claude Desktop (`claude_desktop_config.json`):
 {
   "mcpServers": {
     "obs": {
-      "command": "node",
-      "args": ["path/to/obs_mcp_server/src/server.ts"],
+      "command": "npx",
+      "args": ["-y", "obs-studio-mcp"],
       "env": {
         "OBS_WS_URL": "ws://127.0.0.1:4455",
         "OBS_WS_PASSWORD": "your-password"
