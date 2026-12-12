@@ -104,15 +104,20 @@ src/
 ├─ tool.ts            # Tool contract, defineTool(), shared annotations
 ├─ obs_client.ts      # obs-websocket v5 client: handshake, requests, events
 ├─ scene.ts           # scene item lookup and transform helpers
+├─ wait.ts            # poll until OBS's listings catch up
 ├─ format.ts          # number rounding
 └─ tools/
    ├─ index.ts        # registry consumed by server.ts
    ├─ status.ts       # obs_status
    ├─ list_scenes.ts  # obs_list_scenes
    ├─ set_scene.ts    # obs_set_scene
+   ├─ scene.ts        # obs_scene
    ├─ record.ts       # obs_record
    ├─ sources.ts      # obs_sources
    ├─ set_source.ts   # obs_set_source
+   ├─ scene_item.ts   # obs_scene_item
+   ├─ source.ts       # obs_source
+   ├─ input_kinds.ts  # obs_input_kinds
    ├─ stats.ts        # obs_stats
    ├─ audio.ts        # obs_audio
    ├─ capture.ts      # obs_capture
@@ -134,9 +139,13 @@ To add one: write `src/tools/<name>.ts`, add it to `TOOLS` in
 | `obs_status` | — | `GetVersion`, `GetCurrentProgramScene`, `GetRecordStatus` |
 | `obs_list_scenes` | — | `GetSceneList` |
 | `obs_set_scene` | `scene` | `SetCurrentProgramScene` |
+| `obs_scene` | `action`: `create` / `remove` / `rename`; `scene`, `newName` | `CreateScene`, `RemoveScene`, `SetSceneName` |
 | `obs_record` | `action`: `start` / `stop` / `toggle` / `pause` / `resume` / `status` | `StartRecord`, `StopRecord`, `ToggleRecord`, `PauseRecord`, `ResumeRecord`, `GetRecordStatus` |
 | `obs_sources` | `scene` (optional) | `GetSceneItemList` |
 | `obs_set_source` | `scene` (optional), `source`, `visible` | `GetSceneItemId`, `SetSceneItemEnabled` |
+| `obs_scene_item` | `action`: `add` / `remove` / `duplicate` / `move` / `lock`; `scene`, `source`, `sceneItemId`, `index`, `locked` | `CreateSceneItem`, `RemoveSceneItem`, `DuplicateSceneItem`, `SetSceneItemIndex`, `SetSceneItemLocked`, `GetSceneItemId`, `GetSceneItemList` |
+| `obs_source` | `action`: `create` / `remove` / `rename`; `source`, `newName`, `kind`, `settings`, `scene` | `CreateInput`, `RemoveInput`, `SetInputName`, `GetInputSettings`, `GetInputList`, `GetSceneList`, `GetSceneItemList` |
+| `obs_input_kinds` | — | `GetInputKindList` |
 | `obs_stats` | — | `GetStats`, `GetVideoSettings`, `GetRecordStatus` |
 | `obs_audio` | `action`: `list` / `mute` / `unmute` / `volume`; `source`, `volumeDb` | `GetInputList`, `GetInputVolume`, `GetInputMute`, `SetInputMute`, `SetInputVolume` |
 | `obs_capture` | `action`: `get` / `set` / `transform`; `source`, `scene`, `settings`, `transform` | `GetInputSettings`, `SetInputSettings`, `GetSceneItemId`, `GetSceneItemTransform`, `SetSceneItemTransform` |
@@ -155,9 +164,13 @@ Every tool declares all four MCP behaviour hints, so hosts can warn before invok
 | `obs_status` | `true` | `false` | `true` | `false` |
 | `obs_list_scenes` | `true` | `false` | `true` | `false` |
 | `obs_set_scene` | `false` | `false` | `true` | `false` |
+| `obs_scene` | `false` | `true` | `false` | `false` |
 | `obs_record` | `false` | `false` | `false` | `false` |
 | `obs_sources` | `true` | `false` | `true` | `false` |
 | `obs_set_source` | `false` | `false` | `true` | `false` |
+| `obs_scene_item` | `false` | `true` | `false` | `false` |
+| `obs_source` | `false` | `true` | `false` | `false` |
+| `obs_input_kinds` | `true` | `false` | `true` | `false` |
 | `obs_stats` | `true` | `false` | `true` | `false` |
 | `obs_audio` | `false` | `false` | `true` | `false` |
 | `obs_capture` | `false` | `false` | `true` | `false` |
@@ -167,6 +180,9 @@ Every tool declares all four MCP behaviour hints, so hosts can warn before invok
 `openWorldHint` is `false` everywhere: the only peer is a local OBS instance.
 `obs_audio`, `obs_capture` and `obs_screenshot` are not read-only because they can
 change OBS or write to disk, but repeating the same call lands on the same state.
+`obs_scene`, `obs_source` and `obs_scene_item` are destructive because their
+`remove` actions drop things, and not idempotent because creating an existing name
+or renaming to the same name is an OBS error.
 
 ## Tests
 
@@ -193,6 +209,16 @@ npm run typecheck # tsc --noEmit, the only thing the dev dependencies are for
   passed and writes the whole struct back: OBS replaces the object, so a partial
   write would reset position and scale.
 - `obs_screenshot` drops the base64 copy OBS returns and reports only the file size.
+- `obs_source create` requires `scene`: OBS 33 rejects `CreateInput` without one,
+  because a source only exists as a scene item. `obs_input_kinds` lists the `kind`
+  values it accepts.
+- `obs_scene remove` and `obs_source remove` poll for up to two seconds and answer
+  `removed: false` if OBS still lists the name. OBS 33 marks a source removed but
+  keeps the scene items that point at it, so `obs_source remove` deletes those
+  items too; the name only leaves `GetInputList` once they are gone.
+- `obs_scene_item move` uses the order `obs_sources` returns, where index `0` is the
+  first entry. When one source appears several times in a scene, pass `sceneItemId`
+  as well: a name lookup resolves to the first matching item.
 
 ## Protocol notes
 

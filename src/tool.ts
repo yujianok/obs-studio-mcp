@@ -3,6 +3,7 @@
 // be advertised without also being callable.
 
 import type { JsonObject, ObsClient } from "./obs_client.ts";
+import { ObsError } from "./obs_client.ts";
 
 export interface ToolAnnotations {
   title: string;
@@ -38,8 +39,17 @@ export function defineTool<TArgs>(
 }
 
 // Every tool talks to a local OBS only; that hint is the same everywhere, so it
-// is spelled out once here instead of in ten files.
+// is spelled out once here instead of in every tool file.
 export const LOCAL_ANNOTATIONS = {
   destructiveHint: false,
   openWorldHint: false,
 } as const;
+
+// A missing name is a caller mistake, not an OBS error, so it is rejected before
+// any request leaves the process.
+export function requireString(value: unknown, field: string): string {
+  if (typeof value !== "string" || value.length === 0) {
+    throw new ObsError(`${field} is required`);
+  }
+  return value;
+}
