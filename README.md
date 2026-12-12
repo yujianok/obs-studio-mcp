@@ -1,5 +1,7 @@
 # obs_mcp_server
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/yujianok/obs_mcp_server)](https://m8ven.ai/mcp/yujianok/obs_mcp_server?s=readme)
+
 A minimal [MCP](https://modelcontextprotocol.io) server for OBS Studio, built on `obs-websocket` v5.
 
 Zero npm dependencies: uses Node's built-in `WebSocket` client and `node:crypto`.
