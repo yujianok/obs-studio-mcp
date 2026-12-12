@@ -1,0 +1,28 @@
+// The tool registry. This is the only place that knows the full set of tools:
+// server.ts just iterates it, so a new tool is one file in this directory plus
+// one line here.
+
+import type { Tool } from "../tool.ts";
+import { obsAudio } from "./audio.ts";
+import { obsCapture } from "./capture.ts";
+import { obsListScenes } from "./list_scenes.ts";
+import { obsRecord } from "./record.ts";
+import { obsScreenshot } from "./screenshot.ts";
+import { obsSetScene } from "./set_scene.ts";
+import { obsSetSource } from "./set_source.ts";
+import { obsSources } from "./sources.ts";
+import { obsStats } from "./stats.ts";
+import { obsStatus } from "./status.ts";
+
+export const TOOLS: Tool[] = [
+  obsStatus,
+  obsListScenes,
+  obsSetScene,
+  obsRecord,
+  obsSources,
+  obsSetSource,
+  obsStats,
+  obsAudio,
+  obsCapture,
+  obsScreenshot,
+];

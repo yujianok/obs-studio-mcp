@@ -2,14 +2,21 @@
   "name": "obs-mcp-server",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "Minimal zero-dependency MCP server for OBS Studio over obs-websocket v5",
   "license": "MIT",
-  "main": "src/server.js",
+  "main": "src/server.ts",
   "scripts": {
-    "start": "node src/server.js",
-    "test": "node --test"
+    "start": "node src/server.ts",
+    "check": "node src/obs_client.ts GetVersion",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
   }
 }

@@ -4,11 +4,13 @@
 
 A minimal [MCP](https://modelcontextprotocol.io) server for OBS Studio, built on `obs-websocket` v5.
 
-Zero npm dependencies: uses Node's built-in `WebSocket` client and `node:crypto`.
+Written in TypeScript and run directly by Node's type stripping — there is no build
+step and no runtime dependency: the client uses the built-in `WebSocket` and
+`node:crypto`. `typescript` and `@types/node` are dev-only, used by `npm run typecheck`.
 
 ## Requirements
 
-- Node.js 22 or newer (tested on 24.20; needs the global `WebSocket`)
+- Node.js 24 or newer (tested on 24.20; needs type stripping and the global `WebSocket`)
 - OBS Studio 28+ with the built-in WebSocket server enabled (tested on 33.0.1)
 
 ## OBS setup
@@ -23,7 +25,7 @@ Zero npm dependencies: uses Node's built-in `WebSocket` client and `node:crypto`
 Before wiring it into an MCP client, verify the connection works:
 
 ```bash
-node src/obs_client.js GetVersion
+node src/obs_client.ts GetVersion
 ```
 
 Expected output is the JSON payload from OBS:
@@ -52,7 +54,7 @@ Remote-free local server over stdio. Example for OpenCode (`opencode.json`):
     "servers": {
       "obs": {
         "type": "local",
-        "command": ["node", "path/to/obs_mcp_server/src/server.js"],
+        "command": ["node", "path/to/obs_mcp_server/src/server.ts"],
         "environment": {
           "OBS_WS_URL": "ws://127.0.0.1:4455",
           "OBS_WS_PASSWORD": "{env:OBS_WS_PASSWORD}"
@@ -70,7 +72,7 @@ Example for Claude Desktop (`claude_desktop_config.json`):
   "mcpServers": {
     "obs": {
       "command": "node",
-      "args": ["path/to/obs_mcp_server/src/server.js"],
+      "args": ["path/to/obs_mcp_server/src/server.ts"],
       "env": {
         "OBS_WS_URL": "ws://127.0.0.1:4455",
         "OBS_WS_PASSWORD": "your-password"
@@ -91,6 +93,40 @@ When `OBS_WS_PASSWORD` is not set, the client reads `server_password` from the l
 OBS config (`%APPDATA%\obs-studio\plugin_config\obs-websocket\config.json`) so the
 same secret does not have to be configured twice. Set the variable to override it.
 
+## Layout
+
+One file per tool. `server.ts` only speaks MCP (stdio JSON-RPC) and never names a
+tool; the ordered list in `src/tools/index.ts` is the single registry.
+
+```text
+src/
+├─ server.ts          # initialize / ping / tools/list / tools/call
+├─ tool.ts            # Tool contract, defineTool(), shared annotations
+├─ obs_client.ts      # obs-websocket v5 client: handshake, requests, events
+├─ scene.ts           # scene item lookup and transform helpers
+├─ format.ts          # number rounding
+└─ tools/
+   ├─ index.ts        # registry consumed by server.ts
+   ├─ status.ts       # obs_status
+   ├─ list_scenes.ts  # obs_list_scenes
+   ├─ set_scene.ts    # obs_set_scene
+   ├─ record.ts       # obs_record
+   ├─ sources.ts      # obs_sources
+   ├─ set_source.ts   # obs_set_source
+   ├─ stats.ts        # obs_stats
+   ├─ audio.ts        # obs_audio
+   ├─ capture.ts      # obs_capture
+   └─ screenshot.ts   # obs_screenshot
+```
+
+Each tool file exports one object built with `defineTool`: the `definition` that
+`tools/list` returns and the `handler` that `tools/call` runs. They travel
+together, so a tool cannot be advertised without a handler.
+
+To add one: write `src/tools/<name>.ts`, add it to `TOOLS` in
+`src/tools/index.ts`, and add its name and hints to `EXPECTED_TOOLS` in
+`test/smoke.test.ts`.
+
 ## Tools
 
 | Tool | Arguments | OBS requests |
@@ -98,9 +134,17 @@ same secret does not have to be configured twice. Set the variable to override i
 | `obs_status` | — | `GetVersion`, `GetCurrentProgramScene`, `GetRecordStatus` |
 | `obs_list_scenes` | — | `GetSceneList` |
 | `obs_set_scene` | `scene` | `SetCurrentProgramScene` |
-| `obs_record` | `action`: `start` / `stop` / `toggle` / `status` | `StartRecord`, `StopRecord`, `ToggleRecord`, `GetRecordStatus` |
+| `obs_record` | `action`: `start` / `stop` / `toggle` / `pause` / `resume` / `status` | `StartRecord`, `StopRecord`, `ToggleRecord`, `PauseRecord`, `ResumeRecord`, `GetRecordStatus` |
 | `obs_sources` | `scene` (optional) | `GetSceneItemList` |
 | `obs_set_source` | `scene` (optional), `source`, `visible` | `GetSceneItemId`, `SetSceneItemEnabled` |
+| `obs_stats` | — | `GetStats`, `GetVideoSettings`, `GetRecordStatus` |
+| `obs_audio` | `action`: `list` / `mute` / `unmute` / `volume`; `source`, `volumeDb` | `GetInputList`, `GetInputVolume`, `GetInputMute`, `SetInputMute`, `SetInputVolume` |
+| `obs_capture` | `action`: `get` / `set` / `transform`; `source`, `scene`, `settings`, `transform` | `GetInputSettings`, `SetInputSettings`, `GetSceneItemId`, `GetSceneItemTransform`, `SetSceneItemTransform` |
+| `obs_screenshot` | `source`, `path`, `format`, `width`, `height`, `quality` | `SaveSourceScreenshot` |
+
+`obs_record stop` returns `path`, the file OBS just closed. Every recording action
+also returns `settled`, which is `false` when OBS accepted the command but the
+output state had not flipped within four seconds.
 
 ### Tool annotations
 
@@ -114,17 +158,24 @@ Every tool declares all four MCP behaviour hints, so hosts can warn before invok
 | `obs_record` | `false` | `false` | `false` | `false` |
 | `obs_sources` | `true` | `false` | `true` | `false` |
 | `obs_set_source` | `false` | `false` | `true` | `false` |
+| `obs_stats` | `true` | `false` | `true` | `false` |
+| `obs_audio` | `false` | `false` | `true` | `false` |
+| `obs_capture` | `false` | `false` | `true` | `false` |
+| `obs_screenshot` | `false` | `false` | `true` | `false` |
 
 `obs_record` is not idempotent because `action: "toggle"` flips the current state.
 `openWorldHint` is `false` everywhere: the only peer is a local OBS instance.
+`obs_audio`, `obs_capture` and `obs_screenshot` are not read-only because they can
+change OBS or write to disk, but repeating the same call lands on the same state.
 
 ## Tests
 
-Zero-dependency, built-in test runner. No OBS instance needed — the suite spawns
-the server and speaks JSON-RPC over stdio.
+Built-in test runner. No OBS instance needed — the suite spawns the server and
+speaks JSON-RPC over stdio, while the client tests drive a fake WebSocket.
 
 ```bash
-npm test
+npm test          # node --test test/*.test.ts
+npm run typecheck # tsc --noEmit, the only thing the dev dependencies are for
 ```
 
 ## Behavior notes
@@ -132,13 +183,26 @@ npm test
 - The connection is established lazily on the first call and reused afterwards.
 - If OBS is closed, tools return `isError: true` with a readable message instead of crashing the server.
 - No background reconnect loop: nothing happens until you call a tool again.
+- Recording calls arm a `RecordStateChanged` listener before sending the command,
+  then race it against a status poll, because OBS answers `StartRecord` before the
+  output is really running.
+- `obs_audio` lists every input OBS answers a volume query for, including captures
+  that never produce audio (a game capture reports 0 dB). Each row carries `kind`
+  so a microphone (`wasapi_input_capture`) is easy to tell from a video source.
+- `obs_capture action: "transform"` reads the current transform, merges the keys you
+  passed and writes the whole struct back: OBS replaces the object, so a partial
+  write would reset position and scale.
+- `obs_screenshot` drops the base64 copy OBS returns and reports only the file size.
 
 ## Protocol notes
 
 - Transport: JSON-RPC 2.0 over stdio, one message per line, no `Content-Length` header.
 - OBS handshake: `Hello` (op 0) → `Identify` (op 1) → `Identified` (op 2).
 - Authentication (when enabled by OBS): `base64(sha256(base64(sha256(password + salt)) + challenge))`.
-- Requests are op 6, responses op 7, matched by `requestId`.
+- Requests are op 6, responses op 7, matched by `requestId`; events are op 5.
+- `Identify` subscribes to the **Outputs** category only (`eventSubscriptions: 64`).
+  That is all the server needs and it keeps OBS from streaming scene and input
+  events nobody reads.
 
 ## License
 
