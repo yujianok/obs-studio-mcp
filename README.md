@@ -11,7 +11,8 @@ step and no runtime dependency: the client uses the built-in `WebSocket` and
 ## Requirements
 
 - Node.js 24 or newer (tested on 24.20; needs type stripping and the global `WebSocket`)
-- OBS Studio 28+ with the built-in WebSocket server enabled (tested on 33.0.1)
+- OBS Studio 28+ with the built-in WebSocket server enabled (tested on 33.0.3,
+  obs-websocket 5.7.6)
 
 ## OBS setup
 

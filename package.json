@@ -1,6 +1,6 @@
 {
   "name": "obs-mcp-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Minimal zero-dependency MCP server for OBS Studio over obs-websocket v5",
