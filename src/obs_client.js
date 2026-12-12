@@ -52,6 +52,7 @@ class ObsClient {
     this.timeout = options.timeout || DEFAULT_TIMEOUT;
 
     this.socket = null;
+    this.connecting = null;
     this.identified = false;
     this.nextRequestId = 1;
     this.pending = new Map();
@@ -61,11 +62,17 @@ class ObsClient {
     if (this.socket && this.identified) {
       return Promise.resolve(this);
     }
+    // Calls that arrive while the handshake is in flight share it: opening a
+    // second socket would leave the first one's `identified` flag describing a
+    // connection nobody sends on any more.
+    if (this.connecting) {
+      return this.connecting;
+    }
 
     const socket = new WebSocket(this.url);
     this.socket = socket;
 
-    return new Promise((resolve, reject) => {
+    const connecting = new Promise((resolve, reject) => {
       let settled = false;
 
       const timer = setTimeout(() => {
@@ -78,6 +85,9 @@ class ObsClient {
         }
         settled = true;
         clearTimeout(timer);
+        if (this.socket === socket) {
+          this.socket = null;
+        }
         try {
           socket.close();
         } catch {
@@ -125,11 +135,16 @@ class ObsClient {
         this.rejectPending(new ObsError("OBS closed the WebSocket connection"));
         if (!settled) {
           fail(new ObsError(`OBS closed the connection (code ${event.code})`));
-        } else {
+        } else if (this.socket === socket) {
           this.socket = null;
         }
       });
     });
+
+    this.connecting = connecting.finally(() => {
+      this.connecting = null;
+    });
+    return this.connecting;
   }
 
   sendIdentify(hello) {
@@ -143,6 +158,9 @@ class ObsClient {
       payload.authentication = computeAuth(this.password, auth.salt, auth.challenge);
     }
 
+    if (!this.socket) {
+      throw new ObsError("Not connected to OBS");
+    }
     this.socket.send(JSON.stringify({ op: OP.IDENTIFY, d: payload }));
   }
 
@@ -180,6 +198,11 @@ class ObsClient {
   async request(requestType, requestData = {}) {
     await this.connect();
 
+    const socket = this.socket;
+    if (!socket) {
+      throw new ObsError("Not connected to OBS");
+    }
+
     const requestId = String(this.nextRequestId++);
 
     return new Promise((resolve, reject) => {
@@ -199,9 +222,15 @@ class ObsClient {
         },
       });
 
-      this.socket.send(
-        JSON.stringify({ op: OP.REQUEST, d: { requestType, requestId, requestData } }),
-      );
+      try {
+        socket.send(
+          JSON.stringify({ op: OP.REQUEST, d: { requestType, requestId, requestData } }),
+        );
+      } catch (error) {
+        this.pending.delete(requestId);
+        clearTimeout(timer);
+        reject(error);
+      }
     });
   }
 
@@ -226,7 +255,7 @@ function computeAuth(password, salt, challenge) {
 
 module.exports = { ObsClient, ObsError };
 
-// Standalone debugging: node obs_client.js GetVersion
+// Standalone debugging: node src/obs_client.js GetVersion
 if (require.main === module) {
   const requestType = process.argv[2] || "GetVersion";
   const client = new ObsClient();
