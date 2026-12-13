@@ -1,12 +1,17 @@
 # Changelog
 
-## 0.2.3 — 2026-12-13
+## 0.2.4 — 2026-12-13
 
 ### Fixed
 
-- The `initialize` handshake reported a hardcoded version string, so the 0.2.2
-  tarball answered `0.2.1`. It now reads `package.json`, and the smoke test fails
-  if the handshake and the package version ever drift apart.
+- The `initialize` handshake reported a hardcoded version string, so the 0.2.2 and
+  0.2.3 tarballs both answered `0.2.1`. It now reads `package.json`, and the smoke
+  test fails if the handshake and the package version ever drift apart.
+
+## 0.2.3 — 2026-12-13
+
+Published while the 0.2.2 release was still sitting in npm's staging queue, so it
+carries the same code as 0.2.2.
 
 ## 0.2.2 — 2026-12-13
 
