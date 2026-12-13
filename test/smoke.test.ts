@@ -4,11 +4,14 @@
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
 import path from "node:path";
 import test from "node:test";
 
 const SERVER_PATH = path.join(import.meta.dirname, "..", "src", "server.ts");
 const RESPONSE_TIMEOUT = 5000;
+const PACKAGE_VERSION = (createRequire(import.meta.url)("../package.json") as { version: string })
+  .version;
 
 interface ToolExpectation {
   readOnlyHint: boolean;
@@ -141,6 +144,11 @@ test("initialize reports protocol version and server info", async () => {
     assert.equal(response.jsonrpc, "2.0");
     assert.equal(response.result.protocolVersion, "2024-11-05");
     assert.equal(response.result.serverInfo.name, "obs-studio-mcp");
+    assert.equal(
+      response.result.serverInfo.version,
+      PACKAGE_VERSION,
+      "serverInfo.version must match package.json, not a hardcoded string",
+    );
     assert.ok(response.result.capabilities.tools, "tools capability must be advertised");
   });
 });

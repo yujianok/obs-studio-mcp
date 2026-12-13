@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3 — 2026-12-13
+
+### Fixed
+
+- The `initialize` handshake reported a hardcoded version string, so the 0.2.2
+  tarball answered `0.2.1`. It now reads `package.json`, and the smoke test fails
+  if the handshake and the package version ever drift apart.
+
 ## 0.2.2 — 2026-12-13
 
 ### Changed

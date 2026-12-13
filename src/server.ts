@@ -3,13 +3,19 @@
 // Each JSON-RPC message is one line of stdout/stdin; no Content-Length framing.
 
 import readline from "node:readline";
+import { createRequire } from "node:module";
 import { EVENT_SUBSCRIPTION, ObsClient, ObsError } from "./obs_client.ts";
 import type { JsonObject } from "./obs_client.ts";
 import { TOOLS } from "./tools/index.ts";
 import type { ToolHandler } from "./tool.ts";
 
 const PROTOCOL_VERSION = "2024-11-05";
-const SERVER_INFO = { name: "obs-studio-mcp", version: "0.2.1" };
+// Read the version from package.json: a release bump must not leave the handshake
+// advertising the previous one. `dist/server.js` sits one level below the root.
+const { version: SERVER_VERSION } = createRequire(import.meta.url)("../package.json") as {
+  version: string;
+};
+const SERVER_INFO = { name: "obs-studio-mcp", version: SERVER_VERSION };
 
 // Only output state changes are needed: they are what tells a record/pause call
 // that OBS actually flipped, instead of just having accepted the command.
