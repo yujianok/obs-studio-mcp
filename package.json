@@ -1,6 +1,6 @@
 {
   "name": "obs-studio-mcp",
-  "version": "0.2.3",
+  "version": "0.2.2",
   "description": "Minimal zero-dependency MCP server for OBS Studio over obs-websocket v5",
   "license": "MIT",
   "type": "module",

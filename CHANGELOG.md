@@ -1,10 +1,6 @@
 # Changelog
 
-## 0.2.3 — 2026-12-13
-
-The 0.2.2 tarball never reached the registry: npm staged the publish and the
-staged version was never approved, so the version number is burned. The code is
-unchanged.
+## 0.2.2 — 2026-12-13
 
 ### Changed
 
