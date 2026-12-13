@@ -11,7 +11,8 @@ and `npm run typecheck`.
 
 ## Requirements
 
-- Node.js 24 or newer (tested on 24.20)
+- Node.js 22.18 or newer (tested on 24.20). 22.18 is the first release that runs
+  the TypeScript sources without a flag, which the source checkout relies on.
 - OBS Studio 28+ with the built-in WebSocket server enabled (tested on 33.0.3,
   obs-websocket 5.7.6)
 
@@ -29,7 +30,19 @@ obs-studio-mcp
 ```
 
 The package ships JavaScript compiled from the TypeScript sources at publish
-time, so installing it needs no build step. Node 24+ is required at runtime.
+time, so installing it needs no build step. Node 22.18 or newer is required at
+runtime.
+
+## From source
+
+```bash
+npm install
+npm run build   # tsc -p tsconfig.build.json -> dist/
+npm start       # node dist/server.js
+```
+
+`npm start` builds first and then runs the compiled output, so it works on any
+supported Node. To run the TypeScript sources directly, use `npm run dev`.
 
 ## OBS setup
 
@@ -43,8 +56,10 @@ time, so installing it needs no build step. Node 24+ is required at runtime.
 Before wiring it into an MCP client, verify the connection works:
 
 ```bash
-node src/obs_client.ts GetVersion
+npm run check   # node src/obs_client.ts GetVersion
 ```
+
+It runs the TypeScript source directly, so it needs Node 22.18+ rather than a build.
 
 Expected output is the JSON payload from OBS:
 

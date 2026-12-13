@@ -1,6 +1,6 @@
 {
   "name": "obs-studio-mcp",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Minimal zero-dependency MCP server for OBS Studio over obs-websocket v5",
   "license": "MIT",
   "type": "module",
@@ -13,7 +13,9 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "start": "node src/server.ts",
+    "start": "node dist/server.js",
+    "prestart": "npm run build",
+    "dev": "node src/server.ts",
     "build": "tsc -p tsconfig.build.json",
     "prepublishOnly": "npm run build && npm test",
     "check": "node src/obs_client.ts GetVersion",
@@ -21,7 +23,7 @@
     "test": "node --test test/*.test.ts"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=22.18"
   },
   "keywords": [
     "mcp",

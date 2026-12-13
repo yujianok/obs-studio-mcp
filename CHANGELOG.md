@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.2 — 2026-12-13
+
+### Changed
+
+- Support Node.js 22.18 and newer instead of 24 only. 22.18 is the first release
+  that runs the TypeScript sources without a flag, which is what the source
+  checkout needs; the published package is plain JavaScript and had no such
+  requirement.
+- `npm start` now builds and runs `dist/server.js` instead of executing the
+  TypeScript sources, so starting from a checkout no longer depends on Node's
+  type stripping. `npm run dev` keeps the old source-direct path.
+
 ## 0.2.1 — 2026-12-12
 
 ### Fixed
